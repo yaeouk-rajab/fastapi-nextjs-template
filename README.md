@@ -125,6 +125,29 @@ BACKEND_URL=http://localhost:8010 npm run dev
    `paginate(...)`; on the frontend render it with `DataTable` and
    `Pagination`, and request `/api/v1/things${pageQuery(page)}`.
 
+## Releasing
+
+After CI has passed for a commit on `main`, push a tag `vX.Y.Z` (or
+`vX.Y.Z-rc.1`) on it. The release builds the production backend and frontend
+images, smoke tests them together (`.github/scripts/smoke-test.sh` registers
+and logs in a user through the frontend), publishes those same images to
+`ghcr.io/<owner>/<repository>-backend` and `-frontend`, and creates a GitHub
+Release with their digests, SBOMs and build provenance. An existing version is
+never overwritten. The backend image applies the database migrations when it
+starts.
+
+The steps are in a shared workflow,
+[release-workflows](https://github.com/yaeouk-rajab/release-workflows), pinned
+to a commit in `.github/workflows/release.yml`. To stop depending on it, copy
+its `container-release.yml` into this repository and point `uses:` at the copy.
+
+The shared workflow signs the images, so verify with it as the signer:
+
+```bash
+gh attestation verify oci://ghcr.io/<owner>/<repository>-backend@<digest> \
+  --repo <owner>/<repository> --signer-repo yaeouk-rajab/release-workflows
+```
+
 ## Security notes
 
 - `JWT_SECRET_KEY` has a labelled dev-only default. Override it everywhere
